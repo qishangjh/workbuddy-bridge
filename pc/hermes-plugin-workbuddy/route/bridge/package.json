@@ -1,0 +1,10 @@
+{
+  "name": "workbuddy-hermes-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local OpenAI-compatible bridge adapted from sixzjd/dsh-workbuddy-connect 0.4.1 (MIT)",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  }
+}

@@ -1,0 +1,6 @@
+name: workbuddy
+kind: model-provider
+version: 1.0.0
+description: "WorkBuddy (China) and WorkBuddy AI (international) model providers backed by the bundled loopback bridge."
+author: community
+license: MIT

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WorkBuddy 桥</string>
+    <string name="admin_title">管理页 · 127.0.0.1:39320</string>
+    <string name="channel_name">桥服务</string>
+    <string name="channel_desc">常驻通知，显示本机 WorkBuddy 桥的运行状态</string>
+    <string name="notif_title">WorkBuddy 桥</string>
+    <string name="notif_starting">正在启动…</string>
+    <string name="notif_running">运行中 · 127.0.0.1:39319 / 39321</string>
+    <string name="notif_timeout">启动超时，点开 App 查看日志</string>
+    <string name="notif_prepare_failed">初始化失败，请重新打开 App</string>
+    <string name="notif_crashed">桥异常退出（code %1$d），已停止自动重启，请打开 App 查看日志</string>
+    <string name="notif_restarting">桥进程退出（code %1$d），正在重启…</string>
+    <string name="action_admin">管理页</string>
+    <string name="action_stop">停止</string>
+    <string name="action_refresh">刷新</string>
+</resources>

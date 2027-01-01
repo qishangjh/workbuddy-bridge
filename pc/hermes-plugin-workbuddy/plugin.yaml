@@ -1,0 +1,37 @@
+name: workbuddy
+version: 1.0.0
+description: "WorkBuddy (China) and WorkBuddy AI (international) models inside Hermes Agent: browser sign-in, multi-account switching, credit overview, model catalog with multipliers, and daily check-in."
+author: community
+homepage: https://github.com/dingminhua/dsh-connect-workbuddy
+license: MIT
+provides_model_providers: [route]
+provides_tools:
+  - workbuddy_status
+  - workbuddy_switch_account
+  - workbuddy_checkin
+  - workbuddy_refresh_catalog
+  - workbuddy_daily_report
+  - workbuddy_accounts
+  - workbuddy_model_catalog
+  - workbuddy_account_pool
+config_schema:
+  auto_start_bridge:
+    type: bool
+    default: true
+    description: Start the local WorkBuddy bridge automatically on first use.
+  bridge_port:
+    type: int
+    default: 39319
+    description: Loopback OpenAI-compatible port for the China edition.
+  global_bridge_port:
+    type: int
+    default: 39321
+    description: Loopback OpenAI-compatible port for the international edition.
+  admin_port:
+    type: int
+    default: 39320
+    description: Loopback port for the account, credit and check-in dashboard.
+  auto_checkin:
+    type: bool
+    default: false
+    description: Check in saved accounts daily while the bridge is running (off by default).

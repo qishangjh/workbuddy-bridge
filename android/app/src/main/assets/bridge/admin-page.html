@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>WorkBuddy 连接管理</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1115;
+    --card: #171a21;
+    --card-2: #10131a;
+    --line: #262b36;
+    --line-2: #3a4150;
+    --text: #d7dae0;
+    --muted: #8b93a1;
+    --accent: #3ddc84;
+    --blue: #2563eb;
+    --blue-2: #1d4fd8;
+    --warn: #f5a524;
+    --danger: #ff8a8a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 22px 20px 40px;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 system-ui, "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .sub { color: var(--muted); font-size: 12px; margin: 0; }
+  .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 4px; }
+  .tab {
+    background: #1b1f28;
+    color: var(--text);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .tab:hover { background: #232936; }
+  .tab.active { background: #2563eb; border-color: #2563eb; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  .card {
+    background: linear-gradient(180deg, #171a21, #141821);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-head h2 { font-size: 15px; margin: 0; }
+  .card-actions { display: flex; align-items: center; gap: 6px; }
+  .card-sub { color: var(--muted); font-size: 12px; margin: -2px 0 8px; }
+  .help { color: var(--muted); font-size: 12px; margin: 10px 0 0; line-height: 1.65; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .hash { word-break: break-all; }
+  .nickname { font-weight: 600; }
+  .table-wrap { overflow-x: auto; margin: 6px 0 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 11px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  td { padding: 7px 8px; border-bottom: 1px solid #1e2330; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .right { text-align: right; white-space: nowrap; }
+  .badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #232936;
+    color: #aeb6c4;
+    font-size: 11px;
+    margin: 0 4px 2px 0;
+    white-space: nowrap;
+  }
+  .badge.on { background: rgba(61, 220, 132, .12); color: var(--accent); }
+  .badge.warn { background: rgba(245, 165, 36, .12); color: var(--warn); }
+  .big { font-size: 26px; font-weight: 650; line-height: 1.2; }
+  .big span { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .stats div { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .stats span { display: block; color: var(--muted); font-size: 11px; }
+  .stats strong { font-size: 15px; }
+  .switch-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    margin: 8px 0;
+  }
+  .switch-row input { width: 16px; height: 16px; accent-color: var(--blue); }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .row > span:first-child { color: var(--muted); font-size: 13px; min-width: 64px; }
+  .account-picks { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .pick { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 4px 0; cursor: pointer; font-size: 13px; }
+  .pick input { accent-color: var(--blue); }
+  .pick .mono { font-size: 11px; }
+  input[type="time"], input[type="number"] {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--line-2);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font: inherit;
+  }
+  input[type="time"] { width: 112px; }
+  input[type="number"] { width: 92px; }
+  input:focus { outline: 2px solid rgba(37, 99, 235, .55); outline-offset: 1px; }
+  button {
+    background: #2b313d;
+    color: var(--text);
+    border: 1px solid var(--line-2);
+    border-radius: 6px;
+    padding: 6px 11px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+  }
+  button:hover { background: #343b48; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--blue); border-color: var(--blue); }
+  button.primary:hover { background: var(--blue-2); }
+  button.icon { padding: 2px 8px; line-height: 1.6; }
+  details { margin: 8px 0 0; }
+  details > summary { cursor: pointer; color: var(--muted); }
+  .table.max { max-height: 280px; overflow: auto; }
+  .result {
+    margin-top: 14px;
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .result strong { font-size: 13px; }
+  .result pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 6px 0;
+    color: #c9d1dc;
+    font-size: 12px;
+  }
+  .result .muted { display: block; }
+  .error { color: var(--danger); }
+  .error-card { border-color: #5a2a2a; }
+  .empty { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .loading { color: var(--muted); padding: 12px 0; }
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    max-width: min(420px, calc(100vw - 40px));
+    background: #2563eb;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .18s, transform .18s;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: #9b2c2c; }
+  .edition-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 18px 0 12px;
+  }
+  .edition-head h2 { margin: 0; font-size: 18px; }
+  .help-card { margin-top: 16px; }
+  .help-card > summary { cursor: pointer; font-weight: 600; }
+  .help-card ul { margin: 10px 0 0 18px; padding: 0; }
+  .help-card li { margin: 7px 0; }
+  footer { color: var(--muted); font-size: 11px; margin-top: 18px; }
+  code {
+    background: #10131a;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 12px;
+  }
+  #overview { margin-bottom: 16px; }
+  .modal {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(0, 0, 0, .6);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal[hidden] { display: none; }
+  .modal-box { width: min(560px, 100%); max-height: 85vh; overflow: auto; }
+  .modal-box textarea { width: 100%; min-height: 160px; margin: 10px 0; }
+  .auth-link { display: block; word-break: break-all; margin: 10px 0; color: var(--accent); }
+  .auth-input { width: 100%; margin: 10px 0; font-family: ui-monospace, monospace; font-size: 12px; }
+  .danger { color: #f87171; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>WorkBuddy 连接管理</h1>
+      <p class="sub">账号、签到、额度、选号与模型目录</p>
+    </div>
+    <div class="header-actions">
+      <span id="meta" class="muted"></span>
+      <button id="refresh-all" type="button">刷新</button>
+    </div>
+  </header>
+
+  <section id="overview"></section>
+  <div id="tabs" class="tabs" role="tablist"></div>
+  <main id="panel">
+    <div class="card"><p class="loading">正在加载…</p></div>
+  </main>
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box card">
+      <div class="card-head"><h2 id="modal-title"></h2><button class="icon" data-action="modal-close" title="关闭">✕</button></div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <details class="card help-card">
+    <summary>术语与注意事项</summary>
+    <ul>
+      <li><b>积分 / 额度</b>：调用模型可用的余额。不同套餐、奖励可能分开统计，页面会分别显示；总额以接口汇总为准。</li>
+      <li><b>倍率</b>：模型计费折算（例如 x0.29），具体以官方规则为准；免费模型会标“免费”。</li>
+      <li><b>签到</b>：每天领取活动积分。自动签到需要 bridge 运行；电脑关机、休眠或桥关闭时不会执行。“今日已签到”表示今天已经领取。</li>
+      <li><b>当前账号</b>：新请求默认使用的账号。切换后只影响新请求，旧请求不会中断。</li>
+      <li><b>自动选号</b>：按规则在账号间自动切换。安全线是低于该值的账号不优先；还会受到期、刷新令牌、余额等影响，不保证永远选到“最优”账号。</li>
+      <li><b>风险</b>：WorkBuddy 官方客户端通常最稳定。多账号轮换/非官方接口可能违反服务条款并有封号风险，请自行评估。</li>
+    </ul>
+  </details>
+
+  <footer>本地管理页 · 127.0.0.1:39320 · 账号凭证保存在本机</footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict'
+
+  const $ = (selector, root = document) => root.querySelector(selector)
+  const state = {
+    editions: [],
+    active: null,
+    details: {},
+    overview: [],
+    overviewError: null,
+    authUrl: '',
+    results: {},
+    updated: null,
+    busy: false,
+  }
+
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[ch]))
+
+  const fmtNum = (value, digits = 2) => {
+    const n = Number(value)
+    if (!Number.isFinite(n)) return '—'
+    return n.toLocaleString('zh-CN', { maximumFractionDigits: digits })
+  }
+
+  const fmtTime = (value) => {
+    if (!value) return '—'
+    const d = new Date(value)
+    if (Number.isNaN(d.getTime())) return String(value)
+    return d.toLocaleString('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  const hashShort = (hash) => (hash ? String(hash).slice(0, 10) + '…' : '—')
+
+  const expiryMs = (value) => {
+    if (typeof value !== 'string' || value.trim() === '') return Infinity
+    const ms = Date.parse(value.trim().replace(' ', 'T') + '+08:00')
+    return Number.isFinite(ms) ? ms : Infinity
+  }
+
+  const minuteToHHMM = (minute) => {
+    const n = Number(minute)
+    if (!Number.isFinite(n)) return '10:00'
+    const hh = Math.floor(n / 60)
+    const mm = n % 60
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+  }
+
+  const hhmmToMinute = (value) => {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || ''))
+    if (!match) return null
+    const hh = Number(match[1])
+    const mm = Number(match[2])
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null
+    return hh * 60 + mm
+  }
+
+  const activeAccount = (edition, details) => (
+    (details.accounts || []).find((account) => account.hash === edition.activeHash || account.active)
+    || null
+  )
+
+  const preferredCheckInHash = (edition, details) => {
+    const configured = edition.checkInAccounts
+    if (Array.isArray(configured) && configured.length > 0) return configured[0]
+    return edition.activeHash || activeAccount(edition, details)?.hash || ''
+  }
+
+  const card = (title, body, actions = '') => (
+    `<section class="card"><div class="card-head"><h2>${title}</h2><div class="card-actions">${actions}</div></div>${body}</section>`
+  )
+
+  const errorBox = (message, action = 'retry') => (
+    `<p class="error">加载失败：${esc(message)}</p><button data-action="${action}">重试</button>`
+  )
+
+  const toast = (message, isError = false) => {
+    const el = $('#toast')
+    el.textContent = message
+    el.className = `toast show${isError ? ' error' : ''}`
+    clearTimeout(toast.timer)
+    toast.timer = setTimeout(() => { el.className = 'toast' }, 4000)
+  }
+
+  async function api(path, body, options = {}) {
+    const timeout = options.timeout || 20000
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeout)
+    try {
+      const response = await fetch(path, {
+        ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        let message = `HTTP ${response.status}`
+        try {
+          const data = await response.json()
+          message = data.error || data.message || message
+        } catch { /* keep status */ }
+        throw new Error(message)
+      }
+      return await response.json()
+    } catch (error) {
+      if (error && error.name === 'AbortError') throw new Error(`请求超时（${Math.round(timeout / 1000)}s）：${path}`)
+      throw error
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  function renderMeta() {
+    $('#meta').textContent = state.updated ? `更新于 ${state.updated.toLocaleTimeString('zh-CN')}` : ''
+  }
+
+  function renderTabs() {
+    $('#tabs').innerHTML = state.editions.map((edition) => (
+      `<button class="tab${edition.edition === state.active ? ' active' : ''}" type="button" role="tab" data-edition="${esc(edition.edition)}">`
+      + `${esc(edition.title)}${edition.signedIn ? '' : ' <span class="badge">未登录</span>'}</button>`
+    )).join('')
+  }
+
+  function resultHtml(edition) {
+    const result = state.results[edition]
+    if (!result) return ''
+    const label = result.kind === 'pool' ? '选号结果' : result.kind === 'checkin' ? '签到结果' : '操作结果'
+    return `<div class="result"><strong>${label}</strong><pre>${esc(result.message)}</pre><span class="muted">${result.at.toLocaleTimeString('zh-CN')}</span></div>`
+  }
+
+  function overviewCard() {
+    if (state.overviewError) return card('账号总览', errorBox(state.overviewError, 'refresh'))
+    const rows = state.overview || []
+    const sorted = [...rows].sort((a, b) => expiryMs(a.credits?.earliestExpiry) - expiryMs(b.credits?.earliestExpiry))
+    const total = sorted.reduce((sum, item) => sum + (Number(item.credits?.total) || 0), 0)
+    const platformLabel = (edition) => edition === 'cn'
+      ? '<span class="badge">WorkBuddy</span>'
+      : '<span class="badge on">WorkBuddy AI</span>'
+    const accountLabel = (item) => `${platformLabel(item.edition)} ${esc(item.nickname || '(未命名)')} <span class="muted mono">${esc(hashShort(item.hash))}</span>${item.active ? ' <span class="badge on">当前</span>' : ''}${item.expired ? ' <span class="badge warn">已过期</span>' : ''}`
+    const switchButton = (item) => `<button data-action="switch" data-edition="${esc(item.edition)}" data-hash="${esc(item.hash)}"${item.active ? ' disabled' : ''}>切换</button>`
+
+    // 面板一 · 临期积分：一个积分包一行，按到期时间升序，已过期的不列。
+    const packages = sorted
+      .flatMap((item) => (item.credits?.expirations || []).map((entry) => ({ ...entry, edition: item.edition, hash: item.hash, nickname: item.nickname, active: item.active })))
+      .filter((entry) => !entry.past)
+      .sort((a, b) => a.expiresAtMs - b.expiresAtMs)
+    const expiryRows = packages.map((entry) => `<tr>`
+      + `<td>${fmtNum(entry.remain)}</td>`
+      + `<td>${esc(fmtTime(entry.endTime))}</td>`
+      + `<td>${accountLabel(entry)}</td>`
+      + `<td>${switchButton(entry)}</td>`
+      + `</tr>`).join('')
+
+    // 面板二 · 总面板：一个账号一行。
+    const checkIns = state.overviewCheckIns || {}
+    const freeLimits = state.overviewFreeLimits || {}
+    const accountRows = sorted.map((item) => {
+      const key = `${item.edition}|${item.hash}`
+      const ci = checkIns[key]
+      let checkinHtml
+      if (ci === undefined) checkinHtml = '<span class="muted">—</span>'
+      else if (ci.error || ci.signedOut) checkinHtml = '<span class="muted">未登录</span>'
+      else if (!ci.active) checkinHtml = '<span class="badge">无签到活动</span>'
+      else if (ci.claimed) checkinHtml = '<span class="badge on">已签到</span>'
+      else checkinHtml = `<button data-action="checkin-account" data-edition="${esc(item.edition)}" data-hash="${esc(item.hash)}">点击签到</button>`
+      let creditsHtml
+      let limitHtml
+      if (item.error) {
+        creditsHtml = `<span class="muted">${esc(item.error)}</span>`
+        limitHtml = '<span class="muted">—</span>'
+      } else if (!item.credits || item.credits.signedOut) {
+        creditsHtml = '<span class="muted">未登录</span>'
+        limitHtml = '<span class="muted">未登录</span>'
+      } else {
+        creditsHtml = fmtNum(item.credits.total)
+        const limit = freeLimits[key]
+        limitHtml = limit
+          ? `<span class="badge warn">受限</span> <span class="muted">${esc(limit.model || '?')}${limit.resetAt ? ` · 重置 ${esc(limit.resetAt)}` : ''}</span>`
+          : '<span class="badge on">正常</span> <span class="muted">/ 未记录</span>'
+      }
+      return `<tr>`
+        + `<td>${accountLabel(item)}</td>`
+        + `<td>${creditsHtml}</td>`
+        + `<td>${checkinHtml}</td>`
+        + `<td>${limitHtml}</td>`
+        + `</tr>`
+    }).join('')
+    return card(
+      '账号总览',
+      `<div class="big">${fmtNum(total)} <span>积分</span></div>`
+        + `<div class="muted">两平台 ${sorted.length} 个账号合计 · 自动续期令牌已关闭，登录过期需重新登录</div>`
+        + `<div class="card-sub" style="margin-top:14px">临期积分</div>`
+        + (packages.length
+          ? `<div class="table-wrap"><table><thead><tr><th>积分数额</th><th>到期时间</th><th>所属账号</th><th>切换</th></tr></thead><tbody>${expiryRows}</tbody></table></div>`
+          : '<p class="empty">暂无即将到期的积分包</p>')
+        + `<div class="card-sub" style="margin-top:14px">全部账号</div>`
+        + (sorted.length
+          ? `<div class="table-wrap"><table><thead><tr><th>账号</th><th>剩余总积分</th><th>今日签到</th><th>免费额度</th></tr></thead><tbody>${accountRows}</tbody></table></div>`
+          : '<p class="empty">暂无账号</p>')
+        + '<p class="help">临期积分按到期时间升序，已过期的积分包不列；两平台积分不互通，切换按钮按对应平台生效。免费额度为被动记录：只在免费模型触发频率限制（429）后写入重置时间。</p>',
+      `<button data-action="export-accounts" data-edition="all">导出全部</button>`
+        + `<button class="icon" data-action="refresh" title="刷新">↻</button>`,
+    )
+  }
+
+  function accountsCard(edition, details) {
+    if (details.errors.accounts) return card('账号', errorBox(details.errors.accounts, 'refresh-accounts'))
+    const accounts = details.accounts || []
+    const rows = accounts.map((account) => {
+      const active = account.hash === edition.activeHash || account.active
+      const badges = []
+      if (active) badges.push('<span class="badge on">当前</span>')
+      if (account.expired) badges.push('<span class="badge warn">已过期</span>')
+      if (!account.hasRefresh) badges.push('<span class="badge warn">无刷新令牌</span>')
+      const limit = (details.freeLimits || {})[`${edition.edition}|${account.hash}`]
+      const limitHtml = limit
+        ? `<div class="muted" style="font-size:12px">免费额度：${esc(limit.model || '?')} 受限，${limit.resetAt ? `重置 ${esc(limit.resetAt)}` : '重置时间未知'}</div>`
+        : '<div class="muted" style="font-size:12px">免费额度：正常 / 未记录</div>'
+      return `<tr>
+        <td><div class="nickname">${esc(account.nickname || '(未命名)')}</div>${badges.join(' ')}${limitHtml}</td>
+        <td class="mono hash">${esc(hashShort(account.hash))}</td>
+        <td class="muted">${account.expiresAtMs ? esc(fmtTime(account.expiresAtMs)) : '—'}</td>
+        <td class="right">
+          <div class="row" style="justify-content:flex-end">
+            <button data-action="checkin-account" data-edition="${esc(edition.edition)}" data-hash="${esc(account.hash)}">签到</button>
+            ${active
+              ? '<span class="muted">当前</span>'
+              : `<button data-action="switch" data-edition="${esc(edition.edition)}" data-hash="${esc(account.hash)}">切换</button>`}
+            <button class="danger" data-action="delete-account" data-edition="${esc(edition.edition)}" data-hash="${esc(account.hash)}">删除</button>
+          </div>
+        </td>
+      </tr>`
+    }).join('')
+    return card(
+      '账号',
+      `<div class="card-sub">${accounts.length} 个账号${accounts.some((item) => item.expired) ? ' · 含已过期' : ''}</div>`
+        + (accounts.length
+          ? `<div class="table-wrap"><table><thead><tr><th>账号</th><th>哈希</th><th>过期</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`
+          : '<p class="empty">还没有账号。点右上角「添加账号」授权登录，或点「导入账号」恢复备份。</p>')
+        + '<p class="help">「免费额度」为被动记录：只在免费模型触发频率限制（429）后写入上游给的重置时间，不是精确剩余次数。切换后新请求才会生效。导出含完整登录凭证，请仅保存在本机；删除不可撤销。</p>',
+      `<button data-action="add-account" data-edition="${esc(edition.edition)}">添加账号</button>`
+        + `<button data-action="import-account" data-edition="${esc(edition.edition)}">导入账号</button>`
+        + `<button data-action="export-accounts" data-edition="${esc(edition.edition)}">导出</button>`
+        + `<button class="icon" data-action="refresh-accounts" data-edition="${esc(edition.edition)}" title="刷新账号">↻</button>`,
+    )
+  }
+
+  function totalCreditsCard(edition, details) {
+    if (details.errors.accountCredits) return card('总账号额度', errorBox(details.errors.accountCredits, 'refresh-credits'))
+    const rows = details.accountCredits || []
+    const sorted = [...rows].sort((a, b) => expiryMs(a.credits?.earliestExpiry) - expiryMs(b.credits?.earliestExpiry))
+    const total = sorted.reduce((sum, item) => sum + (Number(item.credits?.total) || 0), 0)
+    const accountRows = sorted.map((item) => {
+      const credits = item.credits
+      const name = item.nickname || '(未命名)'
+      const label = `${esc(name)} <span class="muted mono">${esc(hashShort(item.hash))}</span>${item.active ? ' <span class="badge on">当前</span>' : ''}`
+      if (item.error) {
+        return `<tr><td class="muted">—</td><td class="muted">${esc(item.error)}</td><td>${label}</td><td></td></tr>`
+      }
+      if (!credits || credits.signedOut) {
+        return `<tr><td class="muted">—</td><td class="muted">未登录</td><td>${label}</td><td></td></tr>`
+      }
+      return `<tr>`
+        + `<td>${credits.earliestExpiryRemain !== undefined ? fmtNum(credits.earliestExpiryRemain) : '—'}</td>`
+        + `<td${credits.earliestExpiry ? '' : ' class="muted"'}>${credits.earliestExpiry ? esc(fmtTime(credits.earliestExpiry)) : '—'}</td>`
+        + `<td>${label} <span class="muted">${fmtNum(credits.total)} 积分</span></td>`
+        + `<td><button data-action="switch" data-edition="${esc(edition.edition)}" data-hash="${esc(item.hash)}"${item.active ? ' disabled' : ''}>切换到此账号</button></td>`
+        + `</tr>`
+    }).join('')
+    const packages = sorted.flatMap((item) => (item.credits?.expirations || []).map((entry) => ({ ...entry, account: item.nickname || hashShort(item.hash), hash: item.hash })))
+      .sort((a, b) => a.expiresAtMs - b.expiresAtMs)
+    const expiryRows = packages.map((item) => (
+      `<tr><td>${esc(item.account)} <span class="muted mono">${esc(hashShort(item.hash))}</span></td>`
+        + `<td>${esc(item.packageName || 'package')}</td>`
+        + `<td>${fmtNum(item.remain)}</td>`
+        + `<td class="${item.past ? 'muted' : ''}">${esc(fmtTime(item.endTime))}${item.past ? '（已过期）' : ''}</td>`
+        + `<td>${item.kind === 'expiry' ? '过期' : '周期结束'}</td></tr>`
+    )).join('')
+    return card(
+      '总账号额度',
+      `<div class="big">${fmtNum(total)} <span>积分</span></div>`
+        + `<div class="muted">${rows.length} 个账号合计 · 按最近到期排序</div>`
+        + (sorted.length
+          ? `<div class="table-wrap"><table><thead><tr><th>积分数额</th><th>到期时间</th><th>所属账号</th><th>操作</th></tr></thead><tbody>${accountRows}</tbody></table></div>`
+          : '<p class="empty">暂无账号额度数据</p>')
+        + (expiryRows
+          ? `<details><summary class="muted">全部积分包到期明细（${packages.length}）</summary><div class="table-wrap"><table><thead><tr><th>账号</th><th>积分包</th><th>剩余</th><th>到期</th><th>类型</th></tr></thead><tbody>${expiryRows}</tbody></table></div></details>`
+          : '')
+        + '<p class="help">积分数额为该账号最近到期积分包的数额；所属账号后附该账号总积分。按到期时间升序排列，账号登录过期见账号表。</p>',
+      `<button class="icon" data-action="refresh-credits" data-edition="${esc(edition.edition)}" title="刷新额度">↻</button>`,
+    )
+  }
+
+  function poolStatus(edition, details) {
+    if (details.errors.pool) return `<span class="error">${esc(details.errors.pool)}</span>`
+    const pool = details.pool
+    if (!pool) return '<span class="muted">加载中…</span>'
+    const active = activeAccount(edition, details)
+    return `<span class="muted">${pool.enabled ? '已开启' : '已关闭'} · 当前 ${esc(active?.nickname || hashShort(pool.activeHash))} · ${pool.count} 个账号</span>`
+  }
+
+  function settingsCard(edition, details) {
+    const pool = details.pool
+    const floor = Number.isFinite(Number(pool?.safetyFloor)) ? Number(pool.safetyFloor) : 5
+    return card(
+      '设置',
+      `<div class="setting">
+        <label class="switch-row"><input type="checkbox" data-role="checkin-enabled" data-edition="${esc(edition.edition)}" ${edition.checkInEnabled ? 'checked' : ''}><span>每天自动签到</span><span class="badge ${edition.checkInEnabled ? 'on' : ''}">${edition.checkInEnabled ? '已开启' : '已关闭'}</span></label>
+        <label class="row"><span>时间</span><input type="time" data-role="checkin-time" data-edition="${esc(edition.edition)}" min="10:00" max="23:59" value="${minuteToHHMM(edition.checkInMinute)}"> <span class="muted">（东八区）</span></label>
+        <p class="help">自动签到在桥运行时按时间执行；电脑关机/休眠不会执行。改动立即保存。</p>
+        <div class="account-picks">
+          <div class="muted">自动签到账号</div>
+          ${(details.accounts || []).length
+            ? details.accounts.map((account) => {
+                const configured = edition.checkInAccounts
+                const selected = Array.isArray(configured) ? configured.includes(account.hash) : true
+                return `<label class="pick"><input type="checkbox" data-role="checkin-account" data-edition="${esc(edition.edition)}" data-hash="${esc(account.hash)}" ${selected ? 'checked' : ''}> <span>${esc(account.nickname || '(未命名)')}</span> <span class="muted mono">${esc(hashShort(account.hash))}</span>${account.active ? ' <span class="badge on">当前</span>' : ''}</label>`
+              }).join('')
+            : '<p class="empty">还没有账号。</p>'}
+          <p class="help">勾选会自动签到的账号；未勾选的不参加自动签到。未保存选区时默认全部账号。</p>
+        </div>
+      </div>
+      <hr>
+      <div class="setting">
+        <label class="switch-row"><input type="checkbox" data-role="pool-enabled" data-edition="${esc(edition.edition)}" ${pool?.enabled ? 'checked' : ''}><span>自动选号</span>${details.errors.pool ? '<span class="badge warn">状态未知</span>' : `<span class="badge ${pool?.enabled ? 'on' : ''}">${pool?.enabled ? '已开启' : '已关闭'}</span>`}</label>
+        <label class="row"><span>安全线</span><input type="number" data-role="pool-floor" data-edition="${esc(edition.edition)}" min="0" step="1" value="${floor}"> <span class="muted">积分</span></label>
+        <button class="primary" data-action="pool-now" data-edition="${esc(edition.edition)}">立即选号</button>
+        <div class="pool-status">${poolStatus(edition, details)}</div>
+        <p class="help">自动选号按规则在账号间切换；安全线为低于该值的账号不优先。仅在桥运行时生效。</p>
+      </div>`,
+    )
+  }
+
+  function modelsCard(edition, details) {
+    if (details.errors.models) return card('模型目录', errorBox(details.errors.models, 'refresh-catalog'))
+    const models = details.models || []
+    const rows = models.map((model) => (
+      `<tr><td class="mono">${esc(model.id)}</td><td>${esc(model.name || model.id)}</td><td>${model.credits ? esc(model.credits) : '—'}</td>`
+        + `<td>${model.free ? '<span class="badge on">免费</span>' : ''}</td>`
+        + `<td>${(model.badges || []).map((badge) => `<span class="badge">${esc(badge)}</span>`).join(' ')}</td></tr>`
+    )).join('')
+    return card(
+      '模型目录',
+      `<div class="card-sub">${models.length} 个模型</div>`
+        + `<details open><summary>模型列表（点击可收起）</summary><div class="table-wrap max"><table><thead><tr><th>ID</th><th>名称</th><th>倍率</th><th>免费</th><th>标签</th></tr></thead><tbody>${rows}</tbody></table></div></details>`
+        + '<p class="help">倍率/免费标签来自模型目录；刷新后以最新为准。</p>',
+      `<button data-action="refresh-catalog" data-edition="${esc(edition.edition)}">刷新目录</button>`,
+    )
+  }
+
+  function renderEdition(edition, details) {
+    $('#panel').innerHTML = `
+      <div class="edition-head">
+        <div>
+          <h2>${esc(edition.title)}</h2>
+          <p class="muted">${edition.signedIn
+            ? `当前 ${esc(activeAccount(edition, details)?.nickname || hashShort(edition.activeHash))} · ${details.accounts?.length || 0} 个账号 · ${edition.modelCount || details.models?.length || 0} 个模型`
+            : '未登录'}</p>
+        </div>
+        <div class="header-actions"><span class="muted">更新于 ${state.updated ? state.updated.toLocaleTimeString('zh-CN') : '—'}</span><button data-action="refresh">刷新</button></div>
+      </div>
+      <div class="grid">
+        ${accountsCard(edition, details)}
+        ${totalCreditsCard(edition, details)}
+        ${settingsCard(edition, details)}
+        ${modelsCard(edition, details)}
+      </div>
+      ${resultHtml(edition.edition)}
+    `
+  }
+
+  async function loadDetails(edition) {
+    const item = state.editions.find((entry) => entry.edition === edition)
+    if (!item) return
+    $('#panel').innerHTML = '<div class="grid">'
+      + ['账号', '总账号额度', '设置', '模型目录']
+        .map((title) => `<section class="card"><div class="card-head"><h2>${title}</h2></div><p class="loading">加载中…</p></section>`)
+        .join('')
+      + '</div>'
+
+    const details = { accounts: [], models: [], pool: null, checkIn: null, credits: null, accountCredits: [], freeLimits: {}, errors: {} }
+    state.details[edition] = details
+    const render = () => renderEdition(item, details)
+    const load = async (key, promise, apply) => {
+      try {
+        apply(await promise)
+        render()
+      } catch (error) {
+        details.errors[key] = error.message || String(error)
+        render()
+      }
+    }
+    const accountsPromise = item.signedIn
+      ? api('/api/accounts', { edition }).then((data) => data.accounts || [])
+      : Promise.resolve([])
+    await Promise.all([
+      load('accounts', accountsPromise, (value) => { details.accounts = value }),
+      load('models', api('/api/models', { edition }).then((data) => data.models || []), (value) => { details.models = value }),
+      load('pool', api('/api/pool', { edition, action: 'status' }), (value) => { details.pool = value }),
+      load('accountCredits', item.signedIn
+        ? accountsPromise.then(async (accounts) => Promise.all(accounts.map(async (account) => {
+            try {
+              const data = await api('/api/credits', { edition, hash: account.hash })
+              return { ...account, credits: data.credits }
+            } catch (error) {
+              return { ...account, error: error.message || String(error) }
+            }
+          })))
+        : Promise.resolve([]), (value) => { details.accountCredits = value }),
+      load('freeLimits', api('/api/free-limits'), (value) => { details.freeLimits = value || {} }),
+    ])
+    render()
+  }
+
+  async function refresh() {
+    if (state.busy) return
+    state.busy = true
+    $('#refresh-all').disabled = true
+    try {
+      const status = await api('/api/status')
+      state.editions = status.editions || []
+      if (!state.editions.some((edition) => edition.edition === state.active)) {
+        state.active = state.editions[0]?.edition || null
+      }
+      renderTabs()
+      state.updated = new Date()
+      if (state.active) {
+        loadOverview()
+        await loadDetails(state.active)
+      } else {
+        $('#overview').innerHTML = ''
+        $('#panel').innerHTML = '<div class="card"><p class="empty">没有可用的编辑版。</p></div>'
+      }
+      renderMeta()
+    } catch (error) {
+      $('#panel').innerHTML = `<div class="card error-card"><h2>无法连接管理接口</h2><p>${esc(error.message)}</p><p class="help">确认 Hermes / WorkBuddy bridge 是否正在运行（127.0.0.1:39320），然后重试。</p><button data-action="retry">重试</button></div>`
+    } finally {
+      state.busy = false
+      $('#refresh-all').disabled = false
+    }
+  }
+
+  function poolFloor(edition) {
+    const input = $(`[data-role="pool-floor"][data-edition="${edition}"]`)
+    return input?.value || '5'
+  }
+
+  function formatPoolResult(result) {
+    const bits = []
+    if (result.switched) bits.push(`已切换到 ${hashShort(result.selected)}`)
+    else if (result.selected) bits.push(`已选中 ${hashShort(result.selected)}`)
+    bits.push(result.enabled ? '自动选号已开启' : '自动选号已关闭')
+    if (Array.isArray(result.eligible)) bits.push(`候选 ${result.eligible.length}`)
+    if (Array.isArray(result.rejected)) bits.push(`排除 ${result.rejected.length}`)
+    return bits.join('；')
+  }
+
+  function selectedCheckInHashes(edition) {
+    return [...$('#panel').querySelectorAll(`[data-role="checkin-account"][data-edition="${edition}"]:checked`)]
+      .map((input) => input.dataset.hash)
+  }
+
+  async function saveCheckIn(edition, enabled, time) {
+    const minute = hhmmToMinute(time)
+    if (minute === null) {
+      toast('请选择有效时间（10:00–23:59）', true)
+      return
+    }
+    const accounts = selectedCheckInHashes(edition)
+    if (enabled && accounts.length === 0) {
+      toast('请至少选择一个自动签到账号（或先关闭自动签到）', true)
+      await refresh()
+      return
+    }
+    try {
+      await api('/api/checkin', { edition, enabled, minute, accounts })
+      toast('签到设置已保存')
+      await refresh()
+    } catch (error) {
+      toast(error.message, true)
+    }
+  }
+
+  async function savePool(edition, enabled, floorValue) {
+    const floor = Number(floorValue)
+    if (!Number.isFinite(floor) || floor < 0) {
+      toast('安全线请输入 0 及以上的整数', true)
+      return
+    }
+    try {
+      const result = await api('/api/pool', {
+        edition,
+        action: enabled ? 'on' : 'off',
+        safety_floor: floor,
+      })
+      state.results[edition] = { kind: 'pool', message: formatPoolResult(result), at: new Date() }
+      toast(enabled ? '自动选号已开启' : '自动选号已关闭')
+      await refresh()
+    } catch (error) {
+      toast(error.message, true)
+    }
+  }
+
+  async function switchAccount(edition, hash) {
+    try {
+      await api('/api/switch', { edition, hash })
+      state.results[edition] = {
+        kind: 'switch',
+        message: `已切换到 ${hashShort(hash)}（新请求起生效）`,
+        at: new Date(),
+      }
+      toast('已切换账号')
+      await refresh()
+    } catch (error) {
+      toast(error.message, true)
+    }
+  }
+
+  async function checkInNow(edition, hash) {
+    try {
+      const result = await api('/api/checkin-now', hash ? { edition, hash } : { edition })
+      state.results[edition] = {
+        kind: 'checkin',
+        message: result.message || (hash ? `已执行 ${hashShort(hash)} 签到` : '已执行签到'),
+        at: new Date(),
+      }
+      toast('签到请求已发送')
+      await refresh()
+    } catch (error) {
+      toast(error.message, true)
+    }
+  }
+
+  async function poolNow(edition) {
+    try {
+      const result = await api('/api/pool', {
+        edition,
+        action: 'now',
+        safety_floor: Number(poolFloor(edition)),
+      })
+      state.results[edition] = { kind: 'pool', message: formatPoolResult(result), at: new Date() }
+      toast('已执行选号')
+      await refresh()
+    } catch (error) {
+      toast(error.message, true)
+    }
+  }
+
+  async function refreshCatalog(edition) {
+    try {
+      const result = await api('/api/catalog', { edition })
+      toast(`模型目录已刷新：${result.count} 个`)
+      await refresh()
+    } catch (error) {
+      toast(error.message, true)
+    }
+  }
+
+  async function loadOverview() {
+    $('#overview').innerHTML = '<section class="card"><div class="card-head"><h2>全部账号 · 临期总览</h2></div><p class="loading">加载中…</p></section>'
+    try {
+      const editions = state.editions.filter((ed) => ed.signedIn)
+      const groups = await Promise.all(editions.map(async (ed) => {
+        const accounts = await api('/api/accounts', { edition: ed.edition })
+          .then((data) => data.accounts || []).catch(() => ed.accounts || [])
+        return Promise.all(accounts.map(async (account) => {
+          try {
+            const data = await api('/api/credits', { edition: ed.edition, hash: account.hash })
+            return { ...account, edition: ed.edition, credits: data.credits }
+          } catch (error) {
+            return { ...account, edition: ed.edition, error: error.message || String(error) }
+          }
+        }))
+      }))
+      state.overview = groups.flat()
+      // Per-account check-in state (the endpoint accepts a hash) and the
+      // passive free-limit log feed the overview's account table.
+      const checkInEntries = await Promise.all(state.overview.map(async (item) => {
+        try {
+          const data = await api('/api/checkin-status', { edition: item.edition, hash: item.hash })
+          return [`${item.edition}|${item.hash}`, data.checkIn]
+        } catch (error) {
+          return [`${item.edition}|${item.hash}`, { error: error.message || String(error) }]
+        }
+      }))
+      state.overviewCheckIns = Object.fromEntries(checkInEntries)
+      state.overviewFreeLimits = await api('/api/free-limits').catch(() => ({})) || {}
+      state.overviewError = null
+    } catch (error) {
+      state.overviewError = error.message || String(error)
+      state.overview = []
+    }
+    $('#overview').innerHTML = overviewCard()
+  }
+
+  let loginTimer = null
+  function showModal(title, html) {
+    $('#modal-title').textContent = title
+    $('#modal-body').innerHTML = html
+    $('#modal').hidden = false
+  }
+  function closeModal() {
+    $('#modal').hidden = true
+    if (loginTimer) { clearInterval(loginTimer); loginTimer = null }
+  }
+
+  function authModalHtml(message, url) {
+    return `<p class="muted">${esc(message || '等待授权链接…')}</p>`
+      + (url
+        ? `<input id="auth-url" class="auth-input" readonly value="${esc(url)}" onclick="this.select()">`
+          + '<div class="row"><button class="primary" data-action="copy-auth-url">复制链接</button>'
+          + '<button data-action="modal-close">关闭</button></div>'
+        : '<p class="loading">获取授权链接中…</p>')
+      + '<p class="help">点「复制链接」后粘贴到浏览器打开完成登录；登录后会自动关闭并刷新。凭证仅保存在本机。</p>'
+  }
+
+  async function copyAuthUrl() {
+    const url = state.authUrl
+    if (!url) return toast('授权链接还没生成，稍等一下', true)
+    let ok = false
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+        ok = true
+      }
+    } catch (error) {}
+    if (!ok) {
+      try {
+        const result = await api('/api/account/copy-link', { link: url })
+        ok = Boolean(result.ok)
+      } catch (error) {}
+    }
+    if (ok) return toast('授权链接已复制')
+    const input = $('#auth-url')
+    if (input) { input.focus(); input.select() }
+    toast('自动复制被浏览器拦截，已选中链接，请按 Ctrl+C', true)
+  }
+
+  async function addAccount(edition) {
+    try {
+      const result = await api('/api/account/add', { edition })
+      state.authUrl = result.authUrl || ''
+      showModal('添加账号', authModalHtml(result.message, state.authUrl))
+      if (loginTimer) clearInterval(loginTimer)
+      loginTimer = setInterval(async () => {
+        try {
+          const status = await api('/api/account/login-status', { edition })
+          if (status.status === 'saved') {
+            closeModal(); state.authUrl = ''; toast('账号已添加'); await refresh()
+          } else if (status.status === 'failed') {
+            closeModal(); state.authUrl = ''; toast(status.message || '登录失败', true)
+          } else {
+            const body = $('#modal-body')
+            if (status.authUrl && status.authUrl !== state.authUrl) {
+              state.authUrl = status.authUrl
+              body.innerHTML = authModalHtml(status.message, state.authUrl)
+            } else {
+              const p = body.querySelector('p.muted')
+              if (p && status.message) p.textContent = status.message
+            }
+          }
+        } catch (error) { closeModal(); state.authUrl = ''; toast(error.message, true) }
+      }, 2000)
+    } catch (error) { toast(error.message, true) }
+  }
+
+  async function importAccount(edition, text) {
+    try {
+      const result = await api('/api/account/import', { edition, text })
+      const count = result.imported?.length || 0
+      const msg = `已导入 ${count} 个账号${result.errors?.length ? `，失败 ${result.errors.length}：${result.errors[0]}` : ''}`
+      toast(msg, count === 0)
+      closeModal()
+      if (count) await refresh()
+    } catch (error) { toast(error.message, true) }
+  }
+
+  async function exportAccounts(edition) {
+    try {
+      const data = await api('/api/account/export', { edition })
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `workbuddy-accounts-${edition}-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast(`已导出 ${data.accounts?.length || 0} 个账号（含凭证）`)
+    } catch (error) { toast(error.message, true) }
+  }
+
+  let pendingDelete = null
+
+  async function deleteAccount(edition, hash) {
+    pendingDelete = { edition, hash }
+    showModal(
+      `删除账号 ${hashShort(hash)}？`,
+      '<p class="muted">此操作不可撤销。</p><div class="row"><button class="primary" data-action="confirm-delete">删除</button><button data-action="modal-close">取消</button></div>'
+    )
+  }
+
+  $('#tabs').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-edition]')
+    if (!button || button.dataset.edition === state.active) return
+    state.active = button.dataset.edition
+    renderTabs()
+    loadDetails(state.active)
+  })
+
+  function onAction(event) {
+    const button = event.target.closest('[data-action]')
+    if (!button) return
+    const { action, edition, hash } = button.dataset
+    if (action === 'retry' || action === 'refresh') return refresh()
+    if (action === 'switch') return switchAccount(edition, hash)
+    if (action === 'add-account') return addAccount(edition)
+    if (action === 'import-account') {
+      return showModal('导入账号',
+        `<p class="muted">选择导出的 JSON 文件，或直接粘贴凭证 JSON；平台不符会被拒绝。</p>`
+        + '<input id="import-pick" type="file" accept=".json,application/json">'
+        + '<textarea id="import-text" placeholder="可粘贴单个凭证或完整导出 JSON"></textarea>'
+        + `<div class="row"><button class="primary" data-action="import-submit" data-edition="${esc(edition)}">导入</button><button data-action="modal-close">取消</button></div>`)
+    }
+    if (action === 'import-submit') return importAccount(edition, $('#import-text')?.value || '')
+    if (action === 'export-accounts') return exportAccounts(edition)
+    if (action === 'delete-account') return deleteAccount(edition, hash)
+    if (action === 'refresh-accounts' || action === 'refresh-checkin' || action === 'refresh-credits') return refresh()
+    if (action === 'refresh-catalog') return refreshCatalog(edition)
+    if (action === 'checkin-now') return checkInNow(edition, hash || '')
+    if (action === 'checkin-account') return checkInNow(edition, hash)
+    if (action === 'pool-now') return poolNow(edition)
+  }
+  $('#overview').addEventListener('click', onAction)
+  $('#panel').addEventListener('click', onAction)
+
+  $('#modal').addEventListener('click', (event) => {
+    if (event.target === $('#modal')) return closeModal()
+    const button = event.target.closest('[data-action]')
+    if (!button) return
+    const { action, edition } = button.dataset
+    if (action === 'modal-close') return closeModal()
+    if (action === 'confirm-delete' && pendingDelete) {
+      const { edition, hash } = pendingDelete
+      pendingDelete = null
+      closeModal()
+      ;(async () => {
+        try {
+          await api('/api/account/delete', { edition, hash }, { timeout: 20000 })
+          toast('账号已删除')
+          await refresh()
+        } catch (error) { toast(error.message, true) }
+      })()
+    }
+    if (action === 'copy-auth-url') return copyAuthUrl()
+    if (action === 'import-submit') return importAccount(edition, $('#import-text')?.value || '')
+  })
+
+  $('#modal').addEventListener('change', (event) => {
+    if (event.target.id !== 'import-pick') return
+    const file = event.target.files?.[0]
+    if (!file) return
+    file.text().then((text) => { const area = $('#import-text'); if (area) area.value = text })
+  })
+
+  $('#panel').addEventListener('change', (event) => {
+    const input = event.target.closest('[data-role]')
+    if (!input) return
+    const edition = input.dataset.edition
+    if (input.dataset.role === 'checkin-enabled') {
+      const time = $(`[data-role="checkin-time"][data-edition="${edition}"]`)?.value || ''
+      saveCheckIn(edition, input.checked, time)
+    } else if (input.dataset.role === 'checkin-time') {
+      const enabled = $(`[data-role="checkin-enabled"][data-edition="${edition}"]`)?.checked ?? false
+      saveCheckIn(edition, enabled, input.value)
+    } else if (input.dataset.role === 'checkin-account') {
+      const time = $(`[data-role="checkin-time"][data-edition="${edition}"]`)?.value || ''
+      const enabled = $(`[data-role="checkin-enabled"][data-edition="${edition}"]`)?.checked ?? false
+      saveCheckIn(edition, enabled, time)
+    } else if (input.dataset.role === 'pool-enabled') {
+      savePool(edition, input.checked, poolFloor(edition))
+    } else if (input.dataset.role === 'pool-floor') {
+      const enabled = $(`[data-role="pool-enabled"][data-edition="${edition}"]`)?.checked ?? false
+      savePool(edition, enabled, input.value)
+    }
+  })
+
+  $('#refresh-all').addEventListener('click', () => refresh())
+  refresh()
+})()
+</script>
+</body>
+</html>

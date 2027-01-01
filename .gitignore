@@ -1,0 +1,24 @@
+# --- build output ---
+.gradle/
+build/
+app/build/
+app/.cxx/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# --- credentials / runtime state (never commit) ---
+data/
+**/data/
+bridge-token
+.workbuddy-*
+workbuddy-shim.json
+*.log
+android/app/src/main/assets/seed/
+*.apk
+*.apk.sha256
+
+# --- python ---
+__pycache__/
+*.pyc
