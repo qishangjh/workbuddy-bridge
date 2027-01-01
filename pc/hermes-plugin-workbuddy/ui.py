@@ -198,14 +198,17 @@ def _format_models(edition: str) -> str:
             continue
         mid = str(entry.get("id") or "")
         credits = entry.get("credits")
-        if entry.get("free"):
+        badges = [str(b) for b in (entry.get("badges") or [])]
+        timed_free = any("限时免费" in badge for badge in badges)
+        # Keep the upstream "限时免费" label instead of stacking a second "免费".
+        if entry.get("free") and not timed_free:
             rate = "免费"
         elif isinstance(credits, str) and credits != "":
             rate = credits
         else:
             rate = "倍率未知"
-        badges = " " + "/".join(str(b) for b in (entry.get("badges") or [])) if entry.get("badges") else ""
-        lines.append(f"  - `{mid}` {rate}{badges}")
+        badge_text = " " + "/".join(badges) if badges else ""
+        lines.append(f"  - `{mid}` {rate}{badge_text}")
     return "\n".join(lines)
 
 

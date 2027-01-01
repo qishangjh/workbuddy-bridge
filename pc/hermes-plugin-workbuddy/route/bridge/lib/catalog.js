@@ -50,12 +50,10 @@ const MEASURED_CONTEXT_WINDOWS = new Map([
  * before the first successful fetch and an offline start, and it is
  * deliberately *not* a promise about the upstream's current state.
  *
- * The three `x0.00` rows are the models WorkBuddy International currently
- * serves for free (its DeepSeek-V4.1-Flash promotion, alongside Hy4 preview
- * and Hy3). The free flag is a *snapshot*, not a promise: the upstream bakes
- * a promotion's discounted rate into the row, and the live catalog re-derives
- * it against the promotion's own validity window, so an ended promotion
- * drops the "free" claim on its own. The live answer always wins.
+ * This compiled-in roster is a 2026-10-20 snapshot and is deliberately
+ * silent about pricing: no row claims `free: true`, so a stale fallback can
+ * never advertise a promotion that has ended. The live catalog is the only
+ * authority for `free` and `credits`, and it always wins.
  */
 export const FALLBACK_WORKBUDDY_AI_MODELS = [
   { id: 'default-model', name: 'Auto', contextWindow: 176000, maxTokens: 24000, supportsImages: true, reasoning: { supports: false, onlyReasoning: false, canDisableThinking: true }, billing: { free: false } },
@@ -63,9 +61,9 @@ export const FALLBACK_WORKBUDDY_AI_MODELS = [
   { id: 'balanced-model', name: 'Balanced', contextWindow: 256000, maxTokens: 32000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high', canDisableThinking: false }, billing: { credits: 'x0.59', free: false } },
   { id: 'primary-model', name: 'Primary', contextWindow: 272000, maxTokens: 72000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high', canDisableThinking: false }, billing: { credits: 'x3.31', free: false } },
   { id: 'hy4-preview', name: 'Hy4 preview', contextWindow: 200000, maxTokens: 64000, supportsImages: false, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['high'], defaultEffort: 'high', canDisableThinking: false }, billing: { credits: 'x0.29', free: false } },
-  { id: 'hy3', name: 'Hy3', contextWindow: 192000, maxTokens: 64000, supportsImages: false, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'high'], defaultEffort: 'high', canDisableThinking: false }, billing: { free: true } },
-  { id: 'step-5-preview', name: 'Step-5-Preview', contextWindow: 300000, maxTokens: 64000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high'], defaultEffort: 'high', canDisableThinking: false }, billing: { free: true } },
-  { id: 'deepseek-v4.1-flash', name: 'Deepseek-V4.1-Flash', contextWindow: 300000, maxTokens: 128000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high', canDisableThinking: false }, billing: { free: true } },
+  { id: 'hy3', name: 'Hy3', contextWindow: 192000, maxTokens: 64000, supportsImages: false, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'high'], defaultEffort: 'high', canDisableThinking: false }, billing: { free: false, rateUnknown: true } },
+  { id: 'step-5-preview', name: 'Step-5-Preview', contextWindow: 300000, maxTokens: 64000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high'], defaultEffort: 'high', canDisableThinking: false }, billing: { free: false, rateUnknown: true } },
+  { id: 'deepseek-v4.1-flash', name: 'Deepseek-V4.1-Flash', contextWindow: 300000, maxTokens: 128000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high', canDisableThinking: false }, billing: { free: false, rateUnknown: true } },
   { id: 'deepseek-v4.1-flash-sg', name: 'Deepseek-V4.1-Flash', contextWindow: 300000, maxTokens: 128000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high', canDisableThinking: false }, billing: { credits: 'x0.03', free: false } },
   { id: 'gpt-6-astra', name: 'GPT-6-Astra', contextWindow: 400000, maxTokens: 128000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high', canDisableThinking: false }, billing: { credits: 'x6.67', free: false } },
   { id: 'gpt-6.1-sol', name: 'GPT-6.1-Sol', contextWindow: 272000, maxTokens: 128000, supportsImages: true, reasoning: { supports: true, onlyReasoning: true, supportedEfforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'high', canDisableThinking: false }, billing: { credits: 'x1.33', free: false } },

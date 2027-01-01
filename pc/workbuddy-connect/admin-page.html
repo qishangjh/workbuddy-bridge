@@ -621,11 +621,13 @@
   function modelsCard(edition, details) {
     if (details.errors.models) return card('模型目录', errorBox(details.errors.models, 'refresh-catalog'))
     const models = details.models || []
-    const rows = models.map((model) => (
-      `<tr><td class="mono">${esc(model.id)}</td><td>${esc(model.name || model.id)}</td><td>${model.credits ? esc(model.credits) : '—'}</td>`
-        + `<td>${model.free ? '<span class="badge on">免费</span>' : ''}</td>`
-        + `<td>${(model.badges || []).map((badge) => `<span class="badge">${esc(badge)}</span>`).join(' ')}</td></tr>`
-    )).join('')
+    const rows = models.map((model) => {
+      const badges = model.badges || []
+      const timedFree = badges.some(badge => String(badge).includes('限时免费'))
+      return `<tr><td class="mono">${esc(model.id)}</td><td>${esc(model.name || model.id)}</td><td>${model.credits ? esc(model.credits) : '—'}</td>`
+        + `<td>${model.free && !timedFree ? '<span class="badge on">免费</span>' : ''}</td>`
+        + `<td>${badges.map((badge) => `<span class="badge">${esc(badge)}</span>`).join(' ')}</td></tr>`
+    }).join('')
     return card(
       '模型目录',
       `<div class="card-sub">${models.length} 个模型</div>`

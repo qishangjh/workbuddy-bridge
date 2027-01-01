@@ -510,6 +510,12 @@ const adminServer = createServer(async (req, res) => {
         credits: model.billing?.credits ?? null,
         free: model.billing?.free === true,
         badges: Array.isArray(model.billing?.badges) ? model.billing.badges : [],
+        promotions: Array.isArray(model.promotions) ? model.promotions.map(p => ({
+          label: p.label ?? '',
+          start: p.start,
+          end: p.end,
+          factor: p.factor,
+        })) : [],
       }))
       json(200, { models })
       return

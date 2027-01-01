@@ -5,7 +5,7 @@ const ADMIN_URL = 'http://127.0.0.1:39320/'
 const MODELS_API = 'http://127.0.0.1:39320/api/models'
 const EDITIONS = ['global', 'cn']
 
-// edition -> Map<normalizedKey, badge>
+// edition -> Map<normalizedKey, { badge, promo }>
 const catalog = { global: new Map(), cn: new Map() }
 let refreshPromise = null
 
@@ -23,18 +23,63 @@ function editionOf(provider) {
   return undefined
 }
 
-function badgeOf(model, label, provider) {
+function findEntry(model, label, provider) {
   const edition = editionOf(provider)
   const editions = edition ? [edition] : EDITIONS
   const keys = [norm(model), norm(label)].filter(Boolean)
   for (const ed of editions) {
     const table = catalog[ed]
     for (const key of keys) {
-      const badge = table.get(key)
-      if (badge) return badge
+      const entry = table.get(key)
+      if (entry) return entry
     }
   }
   return undefined
+}
+
+function promoText(promotions) {
+  const active = (promotions || []).find(p => Number.isFinite(p?.start) && Number.isFinite(p?.end) && p.end > Date.now())
+  if (!active) return ''
+  const fmt = ms => {
+    const d = new Date(ms)
+    return `${d.getMonth() + 1}月${d.getDate()}日`
+  }
+  // validUntil is midnight of the day after the last inclusive day
+  const endInclusive = new Date(active.end - 24 * 60 * 60 * 1000)
+  const endDay = `${endInclusive.getMonth() + 1}月${endInclusive.getDate()}日`
+  return `${active.label || '限时免费'}：${fmt(active.start)}-${endDay}，每日赠送免费额度，订阅用户享更高配额。`
+}
+
+let popup = null
+function showPromo(text) {
+  popup?.remove()
+  const el = document.createElement('div')
+  el.textContent = text
+  el.setAttribute('role', 'tooltip')
+  Object.assign(el.style, {
+    position: 'fixed',
+    zIndex: '99999',
+    maxWidth: '320px',
+    padding: '10px 12px',
+    borderRadius: '8px',
+    fontSize: '12px',
+    lineHeight: '1.6',
+    color: 'var(--ui-text-primary, #fff)',
+    background: 'var(--ui-bg-elevated, #1f1f24)',
+    border: '1px solid var(--ui-stroke-secondary, #444)',
+    boxShadow: '0 8px 24px rgba(0,0,0,.35)',
+    cursor: 'pointer',
+  })
+  const close = () => { el.remove(); if (popup === el) popup = null }
+  el.addEventListener('click', close)
+  document.body.appendChild(el)
+  popup = el
+  requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect()
+    el.style.left = `${Math.max(8, Math.min(window.innerWidth - r.width - 8, window.innerWidth - r.width - 24))}px`
+    el.style.top = `${Math.max(8, window.innerHeight - r.height - 48)}px`
+  })
+  setTimeout(() => { if (popup === el) close() }, 8000)
 }
 
 async function loadEdition(edition) {
@@ -46,13 +91,38 @@ async function loadEdition(edition) {
   if (!response.ok) return
   const payload = await response.json()
   const models = Array.isArray(payload?.models) ? payload.models : []
+  // Exact id keys take precedence over display-name keys: two variants can share
+  // a name (e.g. deepseek-v4.1-flash-sg x0.11 and deepseek-v4.1-flash 限时免费),
+  // and free/promoted models win over paid ones on the same key.
+  const priority = m => (m.badges || []).some(b => String(b).includes('限时免费')) ? 0 : m.free ? 1 : 2
+  const sorted = models.slice().sort((a, b) => priority(a) - priority(b))
   const table = new Map()
-  for (const item of models) {
-    const badge = item.free ? '免费' : String(item.credits || '').trim()
-    if (!badge) continue
-    for (const key of [norm(item.id), norm(item.name)]) {
-      if (key && !table.has(key)) table.set(key, badge)
-    }
+  const put = (key, entry) => {
+    if (!key) return
+    const prev = table.get(key)
+    if (!prev || priorityOf(entry) < priorityOf(prev)) table.set(key, entry)
+  }
+  const priorityOf = entry => entry.priority
+  const entryOf = item => {
+    const badges = Array.isArray(item.badges) ? item.badges.map(badge => String(badge)) : []
+    const timedFree = badges.some(badge => badge.includes('限时免费'))
+    const credits = String(item.credits || '').trim()
+    let badge
+    if (timedFree) badge = credits ? `限时免费 · ${credits}` : '限时免费'
+    else if (item.free) badge = '免费'
+    else badge = credits
+    if (!badge) return undefined
+    return { badge, promo: timedFree ? promoText(item.promotions) : '', priority: priority(item) }
+  }
+  for (const item of sorted) {
+    const entry = entryOf(item)
+    // name keys first, then exact id keys (same priority -> first wins for name)
+    if (entry) put(norm(item.name), entry)
+  }
+  // now id keys, which override any name collision
+  for (const item of sorted) {
+    const entry = entryOf(item)
+    if (entry) put(norm(item.id), entry)
   }
   catalog[edition] = table
 }
@@ -95,6 +165,7 @@ export default {
     ctx.onDispose?.(() => {
       clearInterval(timer)
       offEvent?.()
+      popup?.remove()
     })
 
     ctx.registerMany([
@@ -114,8 +185,24 @@ export default {
         area: MODEL_MENU_ROW_AREA,
         data: {
           decorate: ({ label, model, provider }) => {
-            const badge = badgeOf(model, label, provider)
-            return badge ? { badge } : undefined
+            const entry = findEntry(model, label, provider)
+            if (!entry) return undefined
+            const result = { badge: entry.badge }
+            if (entry.promo) {
+              const text = entry.promo
+              result.icon = jsx('span', {
+                title: text,
+                onClick: (e) => { e.stopPropagation(); showPromo(text) },
+                style: {
+                  cursor: 'pointer',
+                  color: 'var(--ui-text-secondary, #aaa)',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                },
+                children: '?',
+              })
+            }
+            return result
           },
         },
       },
